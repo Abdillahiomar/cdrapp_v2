@@ -316,7 +316,7 @@ if (!empty($idxMerchant)) {
             <div style="background:#fff; border:1px solid #e5e7eb; border-radius:10px; padding:16px; border-top:3px solid #F5A800;">
                 <p style="font-size:11px; color:#6b7280; margin:0 0 6px;">Revenus</p>
                 <p style="font-size:22px; font-weight:700; color:#111827; margin:0;">{{ number_format($revenus, 0, ',', ' ') }}</p>
-                <p style="font-size:10px; color:#9ca3af; margin:4px 0 0;">FDJ (frais - commission)</p>
+                <p style="font-size:10px; color:#9ca3af; margin:4px 0 0;" title="Customer Buy Airtime for Others (Main, Sub, Student Sub Acc) et Org Buy Airtime for Others without Commission : frais + commission">FDJ (frais − commission ; + pour certains Third Top Up)</p>
             </div>
 
             <div style="background:#fff; border:1px solid #e5e7eb; border-radius:10px; padding:16px; border-top:3px solid #0EA5E9;">

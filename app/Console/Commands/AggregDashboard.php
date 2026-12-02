@@ -6,6 +6,7 @@ namespace App\Console\Commands;
 use App\Models\DashboardAggregation;
 use App\Models\Transaction;
 use App\Models\TransactionType;
+use App\Support\RevenueRules;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
@@ -82,6 +83,9 @@ class AggregDashboard extends Command
         // Supprime les anciennes lignes du jour pour recalculer proprement
         DashboardAggregation::whereDate('jour', $date)->delete();
 
+        // Revenu selon le reason (voir RevenueRules : certains Third Top Up = frais + commission)
+        $revenu = RevenueRules::sql('fact_txn_v2.reason_index', 'fact_txn_v2.charge_amount', 'fact_txn_v2.commission_amount');
+
         // Tous statuts confondus (Completed, Failed, etc.)
         $rows = Transaction::query()
             ->join('transaction_types', 'fact_txn_v2.txn_index', '=', 'transaction_types.txn_index')
@@ -95,7 +99,7 @@ class AggregDashboard extends Command
                 fact_txn_v2.status                            AS trans_status,
                 COUNT(*)                                       AS nb_transactions,
                 SUM(fact_txn_v2.actual_amount)                AS volume_total,
-                SUM(fact_txn_v2.charge_amount - fact_txn_v2.commission_amount) AS revenus,
+                SUM({$revenu}) AS revenus,
                 SUM(fact_txn_v2.charge_amount)                AS frais,
                 SUM(fact_txn_v2.commission_amount)            AS commission
             ")

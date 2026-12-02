@@ -283,7 +283,7 @@ new class extends Component {
             <div style="background:#fff; border:1px solid #e5e7eb; border-radius:10px; padding:16px; border-top:3px solid #16a34a;">
                 <p style="font-size:11px; color:#6b7280; margin:0 0 6px;">Revenus nets</p>
                 <p style="font-size:24px; font-weight:700; color:#111827; margin:0;">{{ number_format($totalRevenu, 0, ',', ' ') }}</p>
-                <p style="font-size:10px; color:#9ca3af; margin:4px 0 0;">DJF (Frais − Commissions)</p>
+                <p style="font-size:10px; color:#9ca3af; margin:4px 0 0;" title="Customer Buy Airtime for Others (Main, Sub, Student Sub Acc) et Org Buy Airtime for Others without Commission : frais + commissions">DJF (Frais − Commissions ; + pour certains Third Top Up)</p>
             </div>
         </div>
 

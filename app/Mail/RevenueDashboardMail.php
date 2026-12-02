@@ -43,7 +43,7 @@ class RevenueDashboardMail extends Mailable
             ['Valeur totale', $n($k['volume_total']) . ' FDJ'
                 . ($var !== null ? ' <span style="color:' . ($var >= 0 ? '#005C2B' : '#B42318') . ';">(' . ($var >= 0 ? '▲' : '▼') . ' ' . $n(abs($var), 1) . ' % vs période préc.)</span>' : '')],
             ['Nombre de transactions', $n($k['nb_transactions'])],
-            ['Revenus (frais − commissions)', $n($k['revenus']) . ' FDJ'],
+            ['Revenus (frais − commissions, frais + commissions pour certains Third Top Up)',$n($k['revenus']) . ' FDJ'],
             ['Claw back', $n($k['total_clawback']) . ' FDJ'],
             ['Revenu total', '<strong>' . $n($k['revenus'] + $k['total_clawback']) . ' FDJ</strong>'],
             ['Ticket moyen', $n($k['ticket_moyen']) . ' FDJ'],

@@ -12,7 +12,9 @@ use Illuminate\Support\Facades\Schema;
  * manager_fee_payers_daily) et non sur fact_txn_v2. Montants en FDJ.
  *
  * Revenu d'un type = frais − commissions, sauf Commission Claw Back dont le revenu
- * est le montant de la transaction (frais et commission à 0, reversé au Service Provider).
+ * est le montant de la transaction (frais et commission à 0, reversé au Service Provider),
+ * et sauf les reasons de RevenueRules (Third Top Up client / org sans commission) :
+ * frais + commission.
  * Seules les transactions terminées (Completed) comptent, sauf pour le taux de réussite.
  */
 class RevenueDashboard
@@ -52,7 +54,7 @@ class RevenueDashboard
     /** Expression SQL du revenu d'une ligne d'agrégat (alias d) */
     private function revenueSql(): string
     {
-        return "CASE WHEN d.txn_index IN ({$this->claw}) THEN d.amount ELSE d.fee - d.commission END";
+        return "CASE WHEN d.txn_index IN ({$this->claw}) THEN d.amount ELSE " . RevenueRules::sql('d.reason_index', 'd.fee', 'd.commission') . " END";
     }
 
     public function build(): array
