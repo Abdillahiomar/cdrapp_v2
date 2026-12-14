@@ -2,8 +2,10 @@
 
 namespace App\Livewire\Forms;
 
+use App\Models\User;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -30,11 +32,15 @@ class LoginForm extends Form
     {
         $this->ensureIsNotRateLimited();
 
-        if (! Auth::attempt($this->only(['email', 'password']), $this->remember)) {
+        // Un compte désactivé ne peut pas se connecter, même avec le bon mot de passe
+        if (! Auth::attemptWhen($this->only(['email', 'password']), fn (User $user) => $user->isActive(), $this->remember)) {
             RateLimiter::hit($this->throttleKey());
 
+            $user     = User::where('email', $this->email)->first();
+            $inactive = $user && ! $user->isActive() && Hash::check($this->password, $user->password);
+
             throw ValidationException::withMessages([
-                'form.email' => trans('auth.failed'),
+                'form.email' => $inactive ? 'Ce compte est désactivé. Contactez un administrateur.' : trans('auth.failed'),
             ]);
         }
 

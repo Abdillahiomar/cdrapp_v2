@@ -11,6 +11,7 @@ new class extends Component {
     // ── Infos profil ──────────────────────────────────────────
     public string $name  = '';
     public string $email = '';
+    public string $phone = '';
 
     // ── Mot de passe ──────────────────────────────────────────
     public string $current_password  = '';
@@ -26,6 +27,7 @@ new class extends Component {
         $user        = Auth::user();
         $this->name  = $user->name;
         $this->email = $user->email;
+        $this->phone = (string) $user->phone;
     }
 
     public function updateProfile(): void
@@ -33,7 +35,9 @@ new class extends Component {
         $this->validate([
             'name'  => 'required|string|min:2|max:100',
             'email' => 'required|email|unique:users,email,' . Auth::id(),
+            'phone' => ['nullable', 'string', 'max:30', 'regex:/^[0-9 +().\-]{6,30}$/'],
         ], [
+            'phone.regex'    => 'Le téléphone ne doit contenir que des chiffres, espaces et + ( ) - .',
             'name.required'  => 'Le nom est obligatoire.',
             'name.min'       => 'Le nom doit contenir au moins 2 caractères.',
             'email.required' => 'L\'email est obligatoire.',
@@ -43,6 +47,7 @@ new class extends Component {
         Auth::user()->update([
             'name'  => $this->name,
             'email' => $this->email,
+            'phone' => trim($this->phone) === '' ? null : trim($this->phone),
         ]);
 
         $this->successProfil = true;
@@ -126,6 +131,16 @@ new class extends Component {
                         {{ $user->department->name }}
                     </span>
                 @endif
+                @if($user->job_title)
+                    <span style="background:#f3f4f6; color:#374151; font-size:10px; font-weight:600; padding:3px 10px; border-radius:12px;">
+                        {{ $user->job_title }}
+                    </span>
+                @endif
+                @if($user->matricule)
+                    <span style="background:#f3f4f6; color:#374151; font-size:10px; font-weight:600; padding:3px 10px; border-radius:12px;">
+                        Matricule {{ $user->matricule }}
+                    </span>
+                @endif
                 <span style="background:#f3f4f6; color:#9ca3af; font-size:10px; padding:3px 10px; border-radius:12px;">
                     Membre depuis {{ $user->created_at->format('d/m/Y') }}
                 </span>
@@ -139,7 +154,7 @@ new class extends Component {
         <div style="background:#fff; border:1px solid #e5e7eb; border-radius:12px; overflow:hidden;">
             <div style="padding:14px 20px; border-bottom:1px solid #e5e7eb;">
                 <p style="font-size:13px; font-weight:600; color:#111827; margin:0;">Informations personnelles</p>
-                <p style="font-size:11px; color:#9ca3af; margin:2px 0 0;">Modifiez votre nom et votre adresse email.</p>
+                <p style="font-size:11px; color:#9ca3af; margin:2px 0 0;">Modifiez votre nom, votre adresse email et votre téléphone.</p>
             </div>
 
             <div style="padding:20px;">
@@ -177,6 +192,22 @@ new class extends Component {
                            onfocus="this.style.borderColor='#1B2F6E'"
                            onblur="this.style.borderColor='#d1d5db'">
                     @error('email')
+                        <p style="font-size:10px; color:#E24B4A; margin:4px 0 0;">{{ $message }}</p>
+                    @enderror
+                </div>
+
+                <div style="margin-bottom:20px;">
+                    <label style="font-size:11px; font-weight:600; color:#374151; display:block; margin-bottom:5px;">
+                        Téléphone
+                    </label>
+                    <input type="text"
+                           wire:model="phone"
+                           inputmode="tel"
+                           placeholder="Facultatif"
+                           style="width:100%; border:1px solid #d1d5db; border-radius:7px; padding:9px 12px; font-size:13px; color:#111827; outline:none; box-sizing:border-box;"
+                           onfocus="this.style.borderColor='#1B2F6E'"
+                           onblur="this.style.borderColor='#d1d5db'">
+                    @error('phone')
                         <p style="font-size:10px; color:#E24B4A; margin:4px 0 0;">{{ $message }}</p>
                     @enderror
                 </div>

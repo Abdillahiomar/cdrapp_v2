@@ -42,8 +42,9 @@ new class extends Component {
 
         if ($this->search) {
             $query->where(function ($q) {
-                $q->where('user_name', 'like', '%' . $this->search . '%')
-                  ->orWhere('email', 'like', '%' . $this->search . '%');
+                $q->whereLike('user_name', '%' . $this->search . '%')
+                  ->orWhereLike('email', '%' . $this->search . '%')
+                  ->orWhereLike('details', '%' . $this->search . '%');
             });
         }
 
@@ -68,6 +69,7 @@ new class extends Component {
             'nbConnexions'  => $connexions,
             'nbDeconnexions'=> $deconnexions,
             'nbUtilisateurs'=> $utilisateurs,
+            'events'        => AuditLog::EVENTS,
         ];
     }
 };
@@ -75,8 +77,8 @@ new class extends Component {
 <div style="padding:24px;">
 
     <div style="margin-bottom:20px;">
-        <h2 style="font-size:16px; font-weight:700; color:#111827; margin:0 0 4px;">Journal de connexions</h2>
-        <p style="font-size:12px; color:#9ca3af; margin:0;">Historique des connexions et déconnexions pour suivre l'utilisation réelle de l'application.</p>
+        <h2 style="font-size:16px; font-weight:700; color:#111827; margin:0 0 4px;">Journal d'audit</h2>
+        <p style="font-size:12px; color:#9ca3af; margin:0;">Connexions, déconnexions et actions sur les comptes utilisateurs (modification, mot de passe, activation).</p>
     </div>
 
     {{-- KPIs --}}
@@ -106,10 +108,11 @@ new class extends Component {
         <div>
             <label style="font-size:11px; color:#6b7280; display:block; margin-bottom:4px;">Événement</label>
             <select wire:model.live="filterEvent"
-                    style="border:1px solid #d1d5db; border-radius:7px; padding:8px 12px; font-size:13px; color:#111827; outline:none; background:#fff; width:160px;">
+                    style="border:1px solid #d1d5db; border-radius:7px; padding:8px 12px; font-size:13px; color:#111827; outline:none; background:#fff; width:200px;">
                 <option value="">Tous</option>
-                <option value="login">Connexion</option>
-                <option value="logout">Déconnexion</option>
+                @foreach($events as $code => $label)
+                    <option value="{{ $code }}">{{ $label }}</option>
+                @endforeach
             </select>
         </div>
         <div>
@@ -145,6 +148,7 @@ new class extends Component {
                         <th style="padding:10px 16px; text-align:left; color:#6b7280; font-weight:500; border-bottom:1px solid #e5e7eb;">Utilisateur</th>
                         <th style="padding:10px 16px; text-align:left; color:#6b7280; font-weight:500; border-bottom:1px solid #e5e7eb;">Email</th>
                         <th style="padding:10px 16px; text-align:center; color:#6b7280; font-weight:500; border-bottom:1px solid #e5e7eb;">Événement</th>
+                        <th style="padding:10px 16px; text-align:left; color:#6b7280; font-weight:500; border-bottom:1px solid #e5e7eb;">Détails</th>
                         <th style="padding:10px 16px; text-align:left; color:#6b7280; font-weight:500; border-bottom:1px solid #e5e7eb;">Adresse IP</th>
                         <th style="padding:10px 16px; text-align:left; color:#6b7280; font-weight:500; border-bottom:1px solid #e5e7eb;">Date / Heure</th>
                     </tr>
@@ -157,18 +161,26 @@ new class extends Component {
                             <td style="padding:10px 16px; color:#111827; font-weight:500;">{{ $log->user_name ?? '—' }}</td>
                             <td style="padding:10px 16px; color:#6b7280;">{{ $log->email ?? '—' }}</td>
                             <td style="padding:10px 16px; text-align:center;">
-                                @if($log->event === 'login')
-                                    <span style="background:#E5F5ED; color:#005C2B; font-size:11px; font-weight:600; padding:3px 10px; border-radius:20px;">Connexion</span>
-                                @else
-                                    <span style="background:#FDE8E8; color:#7F1D1D; font-size:11px; font-weight:600; padding:3px 10px; border-radius:20px;">Déconnexion</span>
-                                @endif
+                                @php
+                                    [$bg, $fg] = match (true) {
+                                        $log->event === 'login'                  => ['#E5F5ED', '#005C2B'],
+                                        $log->event === 'logout'                 => ['#FDE8E8', '#7F1D1D'],
+                                        $log->event === 'user.password_reset'    => ['#FFF3D0', '#7A4F00'],
+                                        $log->event === 'user.deactivated'       => ['#FDE8E8', '#7F1D1D'],
+                                        default                                  => ['#E8ECF8', '#1B2F6E'],
+                                    };
+                                @endphp
+                                <span style="background:{{ $bg }}; color:{{ $fg }}; font-size:11px; font-weight:600; padding:3px 10px; border-radius:20px; white-space:nowrap;">
+                                    {{ $events[$log->event] ?? $log->event }}
+                                </span>
                             </td>
+                            <td style="padding:10px 16px; color:#374151; font-size:11px; max-width:420px;">{{ $log->details ?? '—' }}</td>
                             <td style="padding:10px 16px; color:#6b7280;">{{ $log->ip_address ?? '—' }}</td>
                             <td style="padding:10px 16px; color:#6b7280;">{{ $log->logged_at->format('d/m/Y H:i:s') }}</td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="5" style="padding:24px; text-align:center; color:#9ca3af;">Aucun événement trouvé pour ces critères.</td>
+                            <td colspan="6" style="padding:24px; text-align:center; color:#9ca3af;">Aucun événement trouvé pour ces critères.</td>
                         </tr>
                     @endforelse
                 </tbody>

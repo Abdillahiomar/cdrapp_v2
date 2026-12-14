@@ -21,6 +21,9 @@ return Application::configure(basePath: dirname(__DIR__))
         // Accès à une route protégée sans session valide (expirée ou jamais connecté)
         // → page dédiée au lieu d'atterrir silencieusement sur /login.
         $middleware->redirectGuestsTo(fn () => route('session-expired'));
+
+        // Compte désactivé pendant une session ouverte → déconnexion à la requête suivante
+        $middleware->appendToGroup('web', \App\Http\Middleware\EnsureUserIsActive::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         //
