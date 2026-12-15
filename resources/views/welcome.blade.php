@@ -646,7 +646,7 @@
         <div class="nav-right">
             @if (Route::has('login'))
                 @auth
-                    <a href="{{ url('/tableau_de_bord') }}" class="btn-primary">Tableau de bord</a>
+                    <a href="{{ route('home') }}" class="btn-primary">Tableau de bord</a>
                 @else
                     <a href="{{ route('login') }}" class="btn-outline">Connexion</a>
                 @endauth
@@ -669,7 +669,7 @@
         </p>
         <div class="hero-cta">
             @auth
-                <a href="{{ url('/dashboard') }}" class="btn-hero">
+                <a href="{{ route('home') }}" class="btn-hero">
                     <svg viewBox="0 0 16 16" fill="white"><rect x="1" y="1" width="6" height="6" rx="1.5"/><rect x="9" y="1" width="6" height="6" rx="1.5"/><rect x="1" y="9" width="6" height="6" rx="1.5"/><rect x="9" y="9" width="6" height="6" rx="1.5"/></svg>
                     Accéder au dashboard
                 </a>
@@ -792,7 +792,7 @@
                     combien, comment, et pourquoi.
                 </p>
                 @auth
-                    <a href="{{ url('/dashboard') }}" class="preview-btn">
+                    <a href="{{ route('home') }}" class="preview-btn">
                         Ouvrir le dashboard
                         <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><path d="M4.5 12h15m0 0l-6.75-6.75M19.5 12l-6.75 6.75" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" fill="none"/></svg>
                     </a>
@@ -894,7 +894,7 @@
                 et piloter l'activité D-Money en temps réel.
             </p>
             @auth
-                <a href="{{ url('/dashboard') }}" class="cta-box-btn">
+                <a href="{{ route('home') }}" class="cta-box-btn">
                     <svg viewBox="0 0 16 16" fill="currentColor"><rect x="1" y="1" width="6" height="6" rx="1.5"/><rect x="9" y="1" width="6" height="6" rx="1.5"/><rect x="1" y="9" width="6" height="6" rx="1.5"/><rect x="9" y="9" width="6" height="6" rx="1.5"/></svg>
                     Ouvrir le tableau de bord
                 </a>

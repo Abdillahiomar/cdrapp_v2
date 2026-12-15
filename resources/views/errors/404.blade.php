@@ -86,7 +86,7 @@
         <p>La page que vous recherchez n'existe pas ou a été déplacée.</p>
 
         <div>
-            <a href="{{ url('/dashboard') }}" class="btn-home">
+            <a href="{{ url('/accueil') }}" class="btn-home">
                 <svg width="14" height="14" viewBox="0 0 16 16" fill="white">
                     <rect x="1" y="1" width="6" height="6" rx="1.5"/>
                     <rect x="9" y="1" width="6" height="6" rx="1.5"/>

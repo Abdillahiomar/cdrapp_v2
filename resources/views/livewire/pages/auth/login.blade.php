@@ -1,6 +1,7 @@
 <?php
 
 use App\Livewire\Forms\LoginForm;
+use App\Support\HomePage;
 use Illuminate\Support\Facades\Session;
 use Livewire\Attributes\Layout;
 use Livewire\Volt\Component;
@@ -14,7 +15,7 @@ new #[Layout('layouts.guest')] class extends Component
         $this->validate();
         $this->form->authenticate();
         Session::regenerate();
-        $this->redirectIntended(default: route('customers.index', absolute: false), navigate: true);
+        $this->redirect(HomePage::afterLogin(auth()->user(), Session::pull('url.intended')));
     }
 }; ?>
 <div>

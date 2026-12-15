@@ -6,46 +6,50 @@ use Livewire\Volt\Volt;
 use App\Http\Controllers\ReportingController;
 use App\Http\Controllers\QrCodeController;
 use App\Http\Controllers\DrawController;
+use App\Support\HomePage;
 
 Route::get('/reporting/transactions/pptx',
     [ReportingController::class, 'exportTransactionsPptx'])
-    ->name('reporting.transactions.pptx');
+    ->name('reporting.transactions.pptx')->middleware(['auth', 'permission:dashboard.analytics']);
 
 Route::view('/', 'welcome');
 
-Volt::route('/customers', 'customers.index')->name('customers.index');
-Volt::route('/transactions', 'transactions.index')->name('transactions.index');
+// Page d'arrivée selon les droits (boutons « Tableau de bord », pages d'erreur, /login déjà connecté)
+Route::get('/accueil', fn () => redirect(auth()->check() ? HomePage::url(auth()->user()) : route('login')))->name('home');
+
+Volt::route('/customers', 'customers.index')->name('customers.index')->middleware(['auth', 'permission:customers.view']);
+Volt::route('/transactions', 'transactions.index')->name('transactions.index')->middleware(['auth', 'permission:transactions.view']);
 
 Volt::route('/summary', 'transactions.summary')->name('transactions.summary')->middleware(['auth', 'permission:transactions.summary.view']);
 
 Volt::route('/manager_dashboard', 'dashboard.manager_dashboard')->name('dashboard.manager')->middleware(['auth', 'permission:dashboard.admin']);
-Volt::route('/dashboard', 'dashboard.index')->name('dashboard.index');
-Volt::route('/tableau_de_bord_revenue', 'dashboard.show')->name('dashboard.show');
+Volt::route('/dashboard', 'dashboard.index')->name('dashboard.index')->middleware(['auth', 'permission:dashboard.view']);
+Volt::route('/tableau_de_bord_revenue', 'dashboard.show')->name('dashboard.show')->middleware(['auth', 'permission:dashboard.analytics']);
 // Même page en mode rapport, ouverte par le navigateur sans affichage qui fabrique le PDF envoyé par email
 // (adresse signée et limitée dans le temps, générée par App\Support\RevenueReport)
 Volt::route('/rapports/tableau-de-bord-revenus', 'dashboard.show')->name('reports.revenue')
     ->middleware(['signed:relative', \App\Http\Middleware\UseReportLayout::class]);
 Volt::route('/admin/rapports-email', 'admin.reports.revenue-email')->name('reports.revenue-email')
     ->middleware(['auth', 'permission:reports.email.manage']);
-Volt::route('/reporting/transactions', 'dashboard.transactions-dashboard')->name('reporting.transactions');
+Volt::route('/reporting/transactions', 'dashboard.transactions-dashboard')->name('reporting.transactions')->middleware(['auth', 'permission:dashboard.analytics']);
 
-Volt::route('/fraudes', 'fraudes.aml')->name('aml.index')->middleware('auth');
-Volt::route('/detection_de_fraude', 'fraudes.index')->name('fraudes.index')->middleware('auth');
+Volt::route('/fraudes', 'fraudes.aml')->name('aml.index')->middleware(['auth', 'permission:fraudes.view']);
+Volt::route('/detection_de_fraude', 'fraudes.index')->name('fraudes.index')->middleware(['auth', 'permission:fraudes.view']);
 Volt::route('/aml/alertes', 'aml.alerts')->name('aml.alerts')->middleware(['auth', 'permission:aml.alerts.view']);
 Volt::route('/aml/regles', 'aml.rules')->name('aml.rules')->middleware(['auth', 'permission:aml.alerts.view']);
 Volt::route('/aml/listes', 'aml.watchlist')->name('aml.watchlist')->middleware(['auth', 'permission:aml.alerts.view']);
 
 Volt::route('/kyc-management', 'kyc.index')->name('kyc.index')->middleware(['auth', 'permission:kyc.duplicates.view']);
 
-Volt::route('/operations/bulk_search', 'operations.index')->name('operations.index')->middleware('auth');
+Volt::route('/operations/bulk_search', 'operations.index')->name('operations.index')->middleware(['auth', 'permission:operations.import-msisdn']);
 Volt::route('/operations/verification', 'operations.verification')->name('operations.verification')->middleware(['auth', 'permission:operations.verify-customers']);
-Volt::route('/organizations', 'organizations.index')->name('organizations.index')->middleware('auth');
-Volt::route('/daily-report', 'dashboard.dailly')->name('daily-report.index')->middleware('auth');
-Volt::route('/revenue-accounts', 'revenue.index')->name('revenue.index')->middleware('auth');
-Volt::route('/all_accounts_balance', 'revenue.balance')->name('balances')->middleware('auth');
+Volt::route('/organizations', 'organizations.index')->name('organizations.index')->middleware(['auth', 'permission:organizations.view']);
+Volt::route('/daily-report', 'dashboard.dailly')->name('daily-report.index')->middleware(['auth', 'permission:daily-report.view']);
+Volt::route('/revenue-accounts', 'revenue.index')->name('revenue.index')->middleware(['auth', 'permission:relever.bancaire']);
+Volt::route('/all_accounts_balance', 'revenue.balance')->name('balances')->middleware(['auth', 'permission:relever.bancaire']);
 
-Volt::route('finance/banks-accounts', 'finance.banks-accounts')->name('finance.banks-accounts');
-Volt::route('finance/bank-balances', 'finance.bank-balances')->name('finance.bank-balances');
+Volt::route('finance/banks-accounts', 'finance.banks-accounts')->name('finance.banks-accounts')->middleware(['auth', 'permission:relever.bancaire']);
+Volt::route('finance/bank-balances', 'finance.bank-balances')->name('finance.bank-balances')->middleware(['auth', 'permission:relever.bancaire']);
 // Module « Customers » (base clients kyc.customer_master) — distinct de la page Clients (/customers)
 Route::middleware(['auth', 'permission:customer360.view'])->prefix('customers-base')->name('customer360.')->group(function () {
     Volt::route('/', 'customers360.dashboard')->name('dashboard');
@@ -62,8 +66,8 @@ Route::middleware(['auth', 'permission:network.view'])->prefix('reseau')->name('
 Volt::route('/pca', 'pca.index')->name('pca.index')->middleware(['auth', 'permission:pca.view']);
 Volt::route('/paiements-factures','transactions.bill_payments')->name('bill-payments.index')->middleware(['auth', 'permission:finance.bill-payments.view']);
 
-Volt::route('/amana_report', 'amana_report.index')->name('amana_report.index')->middleware('auth');
-Volt::route('/ancien_cdrapp', 'transactions.old_transactions')->name('ancien_cdrapp')->middleware('auth');
+Volt::route('/amana_report', 'amana_report.index')->name('amana_report.index')->middleware(['auth', 'permission:daily-report.view']);
+Volt::route('/ancien_cdrapp', 'transactions.old_transactions')->name('ancien_cdrapp')->middleware(['auth', 'permission:ancien_cdrapp.view']);
 Volt::route('/admin/roles', 'admin.roles.index')->name('admin.roles.index')->middleware(['auth', 'permission:admin.roles.view']);
 Volt::route('/admin/users', 'admin.users.index')->name('admin.users.index')->middleware(['auth', 'permission:admin.users.view']);
 Volt::route('/admin/agences', 'admin.agencies.index')->name('admin.agencies.index')->middleware(['auth', 'permission:admin.agencies.manage']);
@@ -102,30 +106,5 @@ Route::middleware(['auth', 'permission:draws.view'])->prefix('marketing')->name(
 });
 Volt::route('/admin/exports','admin.exports.index')->name('admin.exports.index')->middleware(['auth', 'permission:admin.exports.view']);
 Volt::route('/profiles', 'admin.users.profile')->name('profile.index')->middleware('auth');
-
-
-Route::get('/test-export-csv', function () {
-    set_time_limit(600);
-
-    $t0 = microtime(true);
-
-    // Query simple : juste un mois, sans passer par buildQuery()
-    $query = \App\Models\Transaction::query()
-        ->where('transaction_initiated_time', '>=', '2026-05-01')
-        ->where('transaction_initiated_time', '<', '2026-05-01');
-
-    $count = $query->count();
-    \Log::info("TEST EXPORT: {$count} lignes, count en " . round(microtime(true)-$t0,2) . "s");
-
-    return response()->streamDownload(function () use ($query) {
-        $handle = fopen('php://output', 'w');
-        $i = 1;
-        foreach ($query->cursor() as $t) {
-            fputcsv($handle, [$i++, $t->transaction_id, $t->actual_amount], ';');
-            if ($i % 1000 === 0) flush();
-        }
-        fclose($handle);
-    }, 'test.csv', ['Content-Type' => 'text/csv']);
-});
 
 require __DIR__.'/auth.php';
