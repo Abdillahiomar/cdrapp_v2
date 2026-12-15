@@ -19,9 +19,10 @@ use Livewire\Volt\Component;
  */
 new class extends Component {
 
-    public string $txnIndex    = '';
-    public string $reasonIndex = '';
-    public string $status      = '';
+    // Filtres à choix multiples : tableau vide = tout
+    public array  $selectedTypes    = [];
+    public array  $selectedReasons  = [];
+    public array  $selectedStatuses = [];
     public string $granularity = 'day';      // hour | day | month | year
     public string $compare     = 'previous'; // previous | yoy
 
@@ -61,8 +62,10 @@ new class extends Component {
 
     public function updated($property): void
     {
-        if ($property === 'txnIndex') {
-            $this->reasonIndex = '';
+        // Types modifiés : on ne garde que les reasons des types encore cochés
+        if (str_starts_with($property, 'selectedTypes') && $this->selectedReasons) {
+            $allowed = $this->reasonOptions()->keys()->map(fn ($v) => (string) $v)->all();
+            $this->selectedReasons = array_values(array_intersect(array_map('strval', $this->selectedReasons), $allowed));
         }
 
         $this->compute();
@@ -312,9 +315,24 @@ new class extends Component {
     private function filtered(string $table)
     {
         return DB::table($table)
-            ->when($this->txnIndex !== '', fn ($q) => $q->where('txn_index', (int) $this->txnIndex))
-            ->when($this->reasonIndex !== '', fn ($q) => $q->where('reason_index', (int) $this->reasonIndex))
-            ->when($this->status !== '', fn ($q) => $q->where('status', $this->status));
+            ->when($this->selectedTypes, fn ($q) => $q->whereIn('txn_index', array_map('intval', $this->selectedTypes)))
+            ->when($this->selectedReasons, fn ($q) => $q->whereIn('reason_index', array_map('intval', $this->selectedReasons)))
+            ->when($this->selectedStatuses, fn ($q) => $q->whereIn('status', array_map('strval', $this->selectedStatuses)));
+    }
+
+    /** Reasons proposées [reason_index => nom] : celles des types cochés, ou toutes si aucun type n'est coché. */
+    private function reasonOptions(): \Illuminate\Support\Collection
+    {
+        $types = array_map('intval', $this->selectedTypes);
+
+        return $this->cachedRows('manager_type_reasons_rows', fn () => DB::table('manager_daily_stats as s')
+                ->join('reason_types as r', 'r.reason_index', '=', 's.reason_index')
+                ->select('s.txn_index', 'r.reason_index', 'r.reason_name')
+                ->distinct()
+                ->orderBy('r.reason_name')
+                ->get())
+            ->when($types, fn ($rows) => $rows->filter(fn ($r) => in_array((int) $r->txn_index, $types, true)))
+            ->pluck('reason_name', 'reason_index');
     }
 
     private function periodLabel(Carbon $from, Carbon $to): string
@@ -373,13 +391,7 @@ new class extends Component {
             'types'    => $this->cachedRows('manager_txn_types_rows', fn () => DB::table('transaction_types')
                 ->orderBy('txn_type_name')
                 ->get(['txn_index', 'txn_type_name'])),
-            'reasons'  => $this->cachedRows('manager_reasons_rows_' . ($this->txnIndex ?: 'all'), fn () => DB::table('manager_daily_stats as s')
-                ->join('reason_types as r', 'r.reason_index', '=', 's.reason_index')
-                ->when($this->txnIndex !== '', fn ($q) => $q->where('s.txn_index', (int) $this->txnIndex))
-                ->select('r.reason_index', 'r.reason_name')
-                ->distinct()
-                ->orderBy('r.reason_name')
-                ->get()),
+            'reasons'  => $this->reasonOptions(),
             'statuses' => Cache::remember('manager_status_list', 3600, fn () => DB::table('manager_daily_stats')->distinct()->orderBy('status')->pluck('status')->all()),
             'years'    => range((int) $this->firstYear(), (int) Carbon::parse($this->lastDate ?? now())->year),
         ];
@@ -427,32 +439,20 @@ new class extends Component {
 
     {{-- ── FILTRES ── --}}
     <div style="background:#fff; border:1px solid #e5e7eb; border-radius:12px; padding:16px; margin-bottom:16px; display:flex; flex-wrap:wrap; gap:14px; align-items:flex-end;">
-        <div>
+        <div style="width:220px;">
             <label style="{{ $labelStyle }}">Transaction Type</label>
-            <select wire:model.live="txnIndex" style="{{ $inputStyle }} width:220px;">
-                <option value="">Tous les types</option>
-                @foreach($types as $t)
-                    <option value="{{ $t->txn_index }}">{{ $t->txn_type_name }}</option>
-                @endforeach
-            </select>
+            <x-multi-select model="selectedTypes" :options="$types->pluck('txn_type_name', 'txn_index')"
+                            all="Tous les types" noun="types sélectionnés" />
         </div>
-        <div>
+        <div style="width:240px;">
             <label style="{{ $labelStyle }}">Reason Type</label>
-            <select wire:model.live="reasonIndex" style="{{ $inputStyle }} width:240px;">
-                <option value="">Toutes les reasons{{ $txnIndex !== '' ? ' de ce type' : '' }}</option>
-                @foreach($reasons as $reason)
-                    <option value="{{ $reason->reason_index }}">{{ $reason->reason_name }}</option>
-                @endforeach
-            </select>
+            <x-multi-select model="selectedReasons" :options="$reasons"
+                            :all="$selectedTypes ? 'Toutes les reasons de ces types' : 'Toutes les reasons'" noun="reasons sélectionnées" />
         </div>
-        <div>
+        <div style="width:190px;">
             <label style="{{ $labelStyle }}">Statut</label>
-            <select wire:model.live="status" style="{{ $inputStyle }} width:150px;">
-                <option value="">Tous les statuts</option>
-                @foreach($statuses as $s)
-                    <option value="{{ $s }}">{{ $s }}</option>
-                @endforeach
-            </select>
+            <x-multi-select model="selectedStatuses" :options="array_combine($statuses, $statuses)"
+                            all="Tous les statuts" noun="statuts sélectionnés" />
         </div>
 
         <div>
@@ -539,7 +539,7 @@ new class extends Component {
                 ['Valeur des transactions', $fmtFdj($r['kpi']['amount'][0]), $fmtFdj($r['kpi']['amount'][1]),  $variation($r['kpi']['amount'][0], $r['kpi']['amount'][1]), '%'],
                 ['Valeur moyenne',          $fmtFdj($r['kpi']['average'][0]), $fmtFdj($r['kpi']['average'][1]), $variation($r['kpi']['average'][0], $r['kpi']['average'][1]), '%'],
             ];
-            if ($status === '') {
+            if (!$selectedStatuses) {
                 $s0 = $r['kpi']['success'][0]; $s1 = $r['kpi']['success'][1];
                 $kpis[] = ['Taux de réussite', $s0 === null ? '—' : number_format($s0, 1, ',', ' ') . ' %', $s1 === null ? '—' : number_format($s1, 1, ',', ' ') . ' %',
                            ($s0 !== null && $s1 !== null) ? round($s0 - $s1, 1) : null, ' pt'];

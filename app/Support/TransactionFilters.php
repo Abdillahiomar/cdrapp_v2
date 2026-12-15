@@ -35,7 +35,8 @@ class TransactionFilters
         }
 
         if (!empty($f['TRANS_STATUS'])) {
-            $query->where('status', $f['TRANS_STATUS']);
+            // Tableau, ou texte seul pour les exports demandés avant le choix multiple
+            $query->whereIn('status', (array) $f['TRANS_STATUS']);
         }
 
         if (!empty($f['CHANNEL'])) {

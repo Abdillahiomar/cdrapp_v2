@@ -11,7 +11,7 @@ new class extends Component {
     use WithPagination;
 
     public $ORDERID        = '';
-    public $TRANS_STATUS   = '';
+    public array $TRANS_STATUS = [];
     public $CHANNEL        = '';
     public $INITATE_DATE   = '';
     public $REASON_TYPE    = '';
@@ -43,7 +43,7 @@ new class extends Component {
 
     public function resetFilters()
     {
-        $this->TRANS_STATUS   = '';
+        $this->TRANS_STATUS   = [];
         $this->CHANNEL        = '';
         $this->ORDERID        = '';
         $this->DEBIT_MSISDN   = '';
@@ -59,9 +59,14 @@ new class extends Component {
         $this->resetPage();
     }
 
-    public function updatedTXNIndexes(): void
+    /** Types modifiés : on ne garde que les reasons des types encore cochés */
+    public function updated($property): void
     {
-        $this->REASON_NAMES = [];
+        if (str_starts_with($property, 'TXN_INDEXES')) {
+            $allowed = $this->getreasonTypes()->pluck('reason_index')->map(fn ($v) => (string) $v)->all();
+            $this->REASON_NAMES = array_values(array_intersect(array_map('strval', $this->REASON_NAMES), $allowed));
+            $this->resetPage();
+        }
     }
 
     public function getreasonTypes()
@@ -217,106 +222,19 @@ new class extends Component {
                        style="width:100%; border:1px solid #d1d5db; border-radius:7px; padding:8px 10px; font-size:13px; color:#111827; outline:none;">
             </div>
 
-            {{-- Transaction Type — multi-select --}}
-            <div x-data="{ open: false }" style="position:relative;">
+            {{-- Transaction Type : appliqué tout de suite, pour charger les reasons correspondantes --}}
+            <div>
                 <label style="font-size:11px; color:#6b7280; display:block; margin-bottom:4px;">Transaction Type</label>
-                <button type="button"
-                        x-on:click="open = !open"
-                        style="width:100%; border:1px solid #d1d5db; border-radius:7px; padding:8px 10px; font-size:13px; color:#111827; background:#fff; text-align:left; cursor:pointer; display:flex; align-items:center; justify-content:space-between;">
-                    <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:200px;">
-                        @if(empty($TXN_INDEXES))
-                            Tous les types
-                        @else
-                            {{ count($TXN_INDEXES) }} type(s) sélectionné(s)
-                        @endif
-                    </span>
-                    <svg width="12" height="12" viewBox="0 0 12 12" fill="none" x-bind:style="open ? 'transform:rotate(180deg)' : ''">
-                        <path d="M2 4l4 4 4-4" stroke="#6b7280" stroke-width="1.5" stroke-linecap="round"/>
-                    </svg>
-                </button>
-
-                <div x-show="open"
-                    x-on:click.outside="open = false"
-                    x-transition
-                    style="position:absolute; top:calc(100% + 4px); left:0; right:0; background:#fff; border:1px solid #e5e7eb; border-radius:8px; box-shadow:0 8px 24px rgba(0,0,0,0.12); z-index:50; max-height:220px; overflow-y:auto;">
-
-                    <div style="padding:8px 12px; border-bottom:1px solid #f3f4f6; display:flex; align-items:center; gap:8px;">
-                        <button type="button"
-                                wire:click="$set('TXN_INDEXES', [])"
-                                style="font-size:10px; color:#E24B4A; background:none; border:none; cursor:pointer; padding:0;">
-                            Tout désélectionner
-                        </button>
-                    </div>
-
-                   @foreach($transaction_types as $type)
-                        <label wire:key="txn-type-{{ $type->txn_index }}"
-                            style="display:flex; align-items:center; gap:8px; padding:8px 12px; cursor:pointer; font-size:12px; color:#111827;"
-                            onmouseover="this.style.background='#F7F8FC'"
-                            onmouseout="this.style.background='transparent'">
-                            <input type="checkbox"
-                                wire:model.live="TXN_INDEXES"
-                                value="{{ $type->txn_index }}"
-                                style="accent-color:#1B2F6E; width:14px; height:14px; flex-shrink:0;">
-                            {{ $type->txn_type_name }}
-                        </label>
-                    @endforeach
-                </div>
+                <x-multi-select model="TXN_INDEXES" :options="$transaction_types->sortBy('txn_type_name')->pluck('txn_type_name', 'txn_index')"
+                                all="Tous les types" noun="types sélectionnés" />
             </div>
 
-            {{-- reason Type — multi-select dépendant --}}
-            <div x-data="{ open: false }" style="position:relative;">
-                <label style="font-size:11px; color:#6b7280; display:block; margin-bottom:4px;">
-                    reason Type
-                    @if(empty($TXN_INDEXES))
-                        <span style="color:#d1d5db; font-size:10px;">— choisir un type d'abord</span>
-                    @endif
-                </label>
-                <button type="button"
-                        x-on:click="open = !open"
-                        {{ empty($TXN_INDEXES) ? 'disabled' : '' }}
-                        style="width:100%; border:1px solid #d1d5db; border-radius:7px; padding:8px 10px; font-size:13px; color:#111827; background:{{ empty($TXN_INDEXES) ? '#f9fafb' : '#fff' }}; text-align:left; cursor:{{ empty($TXN_INDEXES) ? 'not-allowed' : 'pointer' }}; display:flex; align-items:center; justify-content:space-between; opacity:{{ empty($TXN_INDEXES) ? '0.6' : '1' }};">
-                    <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:200px;">
-                        @if(empty($REASON_NAMES))
-                            Tous les reason types
-                        @else
-                            {{ count($REASON_NAMES) }} reason(s) sélectionné(s)
-                        @endif
-                    </span>
-                    <svg width="12" height="12" viewBox="0 0 12 12" fill="none" x-bind:style="open ? 'transform:rotate(180deg)' : ''">
-                        <path d="M2 4l4 4 4-4" stroke="#6b7280" stroke-width="1.5" stroke-linecap="round"/>
-                    </svg>
-                </button>
-
-                @if(!empty($TXN_INDEXES))
-                <div x-show="open"
-                    x-on:click.outside="open = false"
-                    x-transition
-                    style="position:absolute; top:calc(100% + 4px); left:0; right:0; background:#fff; border:1px solid #e5e7eb; border-radius:8px; box-shadow:0 8px 24px rgba(0,0,0,0.12); z-index:50; max-height:220px; overflow-y:auto;">
-
-                    <div style="padding:8px 12px; border-bottom:1px solid #f3f4f6;">
-                        <button type="button"
-                                wire:click="$set('REASON_NAMES', [])"
-                                style="font-size:10px; color:#E24B4A; background:none; border:none; cursor:pointer; padding:0;">
-                            Tout désélectionner
-                        </button>
-                    </div>
-
-                    @forelse($reason_types as $reason)
-                        <label wire:key="reason-{{ $reason->reason_index }}"
-                            style="display:flex; align-items:center; gap:8px; padding:8px 12px; cursor:pointer; font-size:12px; color:#111827;"
-                            onmouseover="this.style.background='#F7F8FC'"
-                            onmouseout="this.style.background='transparent'">
-                            <input type="checkbox"
-                                wire:model="REASON_NAMES"
-                                value="{{ $reason->reason_index }}"
-                                style="accent-color:#1B2F6E; width:14px; height:14px; flex-shrink:0;">
-                            {{ $reason->reason_name }}
-                        </label>
-                    @empty
-                        <p style="padding:12px; font-size:12px; color:#9ca3af; text-align:center;">Aucun reason type disponible.</p>
-                    @endforelse
-                </div>
-                @endif
+            {{-- Reason Type : dépend des types cochés --}}
+            <div>
+                <label style="font-size:11px; color:#6b7280; display:block; margin-bottom:4px;">Reason Type</label>
+                <x-multi-select model="REASON_NAMES" :options="$reason_types->pluck('reason_name', 'reason_index')"
+                                :all="$TXN_INDEXES ? 'Toutes les reasons' : 'Choisir un type d\'abord'" noun="reasons sélectionnées"
+                                :live="false" :disabled="!$TXN_INDEXES" />
             </div>
 
             <div>
@@ -379,14 +297,9 @@ new class extends Component {
 
             <div>
                 <label style="font-size:11px; color:#6b7280; display:block; margin-bottom:4px;">Statut</label>
-                <select wire:model="TRANS_STATUS"
-                        style="width:100%; border:1px solid #d1d5db; border-radius:7px; padding:8px 10px; font-size:13px; color:#111827; outline:none; background:#fff;">
-                    <option value="">Tous les statuts</option>
-                    <option value="Completed">Completed</option>
-                    <option value="Cancelled">Cancelled</option>
-                    <option value="Authorized">Pending</option>
-                    <option value="Declined">Declined</option>
-                </select>
+                <x-multi-select model="TRANS_STATUS"
+                                :options="['Completed' => 'Completed', 'Cancelled' => 'Cancelled', 'Authorized' => 'Pending', 'Declined' => 'Declined']"
+                                all="Tous les statuts" noun="statuts sélectionnés" :live="false" />
             </div>
 
         </div>
